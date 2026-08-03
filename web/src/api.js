@@ -77,8 +77,8 @@ export const api = {
     request('DELETE', `/departments/${deptId}/members/${memberId}`),
 
   // trae users
-  searchTraeUsers: (q, page = 1) =>
-    request('GET', '/trae/users', { query: { q, page } }),
+  listTraeUsers: (page = 1, pageSize = 100) =>
+    request('GET', '/trae/users', { query: { page, page_size: pageSize } }),
 
   // bill
   getBill: (deptId, startSec, endSec) =>

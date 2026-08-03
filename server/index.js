@@ -12,7 +12,7 @@ import { createApiRouter } from './routes/api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const DB_PATH = process.env.DB_PATH || './data/cost_ctl.db';
+const DB_PATH = process.env.DB_PATH || './data/trae_cost.db';
 
 const db = openDb(DB_PATH);
 

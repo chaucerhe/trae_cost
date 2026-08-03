@@ -1,7 +1,7 @@
-// 成员管理视图:Trae 用户搜索 + 添加成员 + 成员列表
+// 成员管理视图:Trae 成员选择 + 添加成员 + 成员列表
 import { api } from '../api.js';
 import {
-  h, clear, debounce, fmtDateTime, toast, skeletonRow,
+  h, clear, fmtDateTime, toast, skeletonRow,
 } from '../ui.js';
 
 export async function renderMembers(root, { dept, onDeptChanged }) {
@@ -12,186 +12,55 @@ export async function renderMembers(root, { dept, onDeptChanged }) {
 
 /* ---------- 添加成员块 ---------- */
 function renderAddMemberBlock(dept, onDeptChanged) {
-  const emailInput = h('input.input', {
-    type: 'email',
-    id: 'add-email',
-    placeholder: 'user@example.com',
-    autocomplete: 'off',
-  });
-  const nameInput = h('input.input', {
-    type: 'text',
-    id: 'add-user-name',
-    placeholder: '从上方搜索选择,或手动输入',
-    autocomplete: 'off',
-  });
-  const uidInput = h('input.input', {
-    type: 'hidden',
-    id: 'add-user-id',
-  });
   const submitBtn = h('button.btn.btn--accent', { type: 'submit' }, '添加成员');
   const errorBox = h('div.inline-error', { style: { display: 'none' } }, '');
 
-  const searchInput = h('input.input', {
-    type: 'text',
-    id: 'trae-search',
-    placeholder: '输入姓名或邮箱搜索 Trae 成员',
-    autocomplete: 'off',
-    role: 'combobox',
-    'aria-expanded': 'false',
-    'aria-autocomplete': 'list',
-    'aria-controls': 'trae-search-results',
-  });
-  const searchResults = h('div.search-results', {
-    id: 'trae-search-results',
-    role: 'listbox',
-    style: { display: 'none' },
-  });
-  const searchWrap = h('div.search-wrap', {}, [searchInput, searchResults]);
+  const select = h('select.input', { id: 'trae-user-select' }, [
+    h('option', { value: '' }, '— 选择 Trae 成员 —'),
+  ]);
+  const loadingOpt = h('option', { disabled: true, selected: true }, '加载成员列表…');
+  select.appendChild(loadingOpt);
 
-  // 选中态索引(键盘导航)
-  let highlightIdx = -1;
-  let currentItems = [];
+  let traeUsers = [];
 
   const showError = (msg) => {
     errorBox.textContent = msg;
     errorBox.style.display = msg ? 'block' : 'none';
   };
 
-  const closeResults = () => {
-    searchResults.style.display = 'none';
-    searchInput.setAttribute('aria-expanded', 'false');
-    searchInput.removeAttribute('aria-activedescendant');
-    highlightIdx = -1;
-  };
-
-  const applyHighlight = () => {
-    const kids = searchResults.children;
-    for (let i = 0; i < kids.length; i++) {
-      kids[i].classList.toggle('is-highlighted', i === highlightIdx);
-      if (i === highlightIdx) {
-        kids[i].setAttribute('id', 'trae-search-active');
-      } else {
-        kids[i].removeAttribute('id');
-      }
-    }
-    if (highlightIdx >= 0 && kids[highlightIdx]) {
-      kids[highlightIdx].scrollIntoView({ block: 'nearest' });
-      searchInput.setAttribute('aria-activedescendant', 'trae-search-active');
-    } else {
-      searchInput.removeAttribute('aria-activedescendant');
-    }
-  };
-
-  const pickUser = (u) => {
-    emailInput.value = u.email || '';
-    nameInput.value = u.user_name || '';
-    uidInput.value = u.user_id_str || '';
-    closeResults();
-    showError('');
-    emailInput.classList.remove('has-error');
-    nameInput.focus();
-  };
-
-  const renderResults = (items) => {
-    clear(searchResults);
-    currentItems = items;
-    if (items.length === 0) {
-      searchResults.appendChild(h('div.search-empty', {}, '无匹配成员'));
-    } else {
-      items.forEach((u, i) => {
-        searchResults.appendChild(
-          h('div.search-result-item', {
-            role: 'option',
-            tabindex: '-1',
-            onclick: () => pickUser(u),
-            onmouseenter: () => {
-              highlightIdx = i;
-              applyHighlight();
-            },
-          }, [
-            h('div.search-result-name', {}, u.user_name || '(未命名)'),
-            h('div.search-result-email', {}, u.email || '—'),
-          ])
-        );
+  (async () => {
+    try {
+      const users = await fetchAllTraeUsers();
+      traeUsers = users;
+      select.removeChild(loadingOpt);
+      users.forEach((u) => {
+        const label = `${u.user_name || '(未命名)'} (${u.email || '—'})`;
+        select.appendChild(h('option', { value: u.user_id_str || u.email || '' }, label));
       });
+    } catch (e) {
+      loadingOpt.textContent = '成员列表加载失败';
+      showError(e.message || '成员列表加载失败');
     }
-    searchResults.style.display = 'block';
-    searchInput.setAttribute('aria-expanded', 'true');
-    highlightIdx = items.length > 0 ? 0 : -1;
-    applyHighlight();
-  };
-
-  const doSearch = debounce(async (q) => {
-    if (!q || q.trim().length < 1) {
-      closeResults();
-      return;
-    }
-    searchResults.style.display = 'block';
-    clear(searchResults);
-    searchResults.appendChild(h('div.search-loading', {}, '搜索中…'));
-    const r = await api.searchTraeUsers(q.trim());
-    if (!r.ok) {
-      clear(searchResults);
-      searchResults.appendChild(h('div.search-empty', {}, r.error || '搜索失败'));
-      return;
-    }
-    renderResults(r.data.items || []);
-  }, 300);
-
-  searchInput.addEventListener('input', (e) => doSearch(e.target.value));
-  searchInput.addEventListener('keydown', (e) => {
-    const kids = searchResults.children;
-    if (searchResults.style.display === 'none' || kids.length === 0) return;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      highlightIdx = Math.min(highlightIdx + 1, currentItems.length - 1);
-      applyHighlight();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      highlightIdx = Math.max(highlightIdx - 1, 0);
-      applyHighlight();
-    } else if (e.key === 'Enter') {
-      if (highlightIdx >= 0 && currentItems[highlightIdx]) {
-        e.preventDefault();
-        pickUser(currentItems[highlightIdx]);
-      }
-    } else if (e.key === 'Escape') {
-      closeResults();
-    }
-  });
-  // 点击外部关闭:用命名引用,避免每次重渲染累积监听器
-  if (!window.__costCtlOutsideClickRegistered) {
-    window.__costCtlOutsideClickRegistered = true;
-    document.addEventListener('click', (e) => {
-      // 任何当前打开的搜索结果都在 .search-wrap 内;点不到任何 search-wrap 即关闭全部
-      const wraps = document.querySelectorAll('.search-wrap');
-      let anyOpen = false;
-      wraps.forEach((w) => {
-        if (!w.contains(e.target)) {
-          const results = w.querySelector('.search-results');
-          if (results && results.style.display !== 'none') {
-            results.style.display = 'none';
-            anyOpen = true;
-          }
-        }
-      });
-    });
-  }
+  })();
 
   const form = h('form.add-member-grid', {
     onsubmit: async (e) => {
       e.preventDefault();
       showError('');
-      emailInput.classList.remove('has-error');
-      const email = emailInput.value.trim();
-      const user_name = nameInput.value.trim();
-      const user_id_str = uidInput.value.trim() || null;
-      if (!email) {
-        showError('邮箱必填');
-        emailInput.classList.add('has-error');
-        emailInput.focus();
+      select.classList.remove('has-error');
+      const val = select.value;
+      if (!val) {
+        showError('请选择成员');
+        select.classList.add('has-error');
+        select.focus();
         return;
       }
+      const user = traeUsers.find((u) => (u.user_id_str || u.email) === val);
+      if (!user) {
+        showError('所选成员无效');
+        return;
+      }
+      const { email, user_id_str, user_name } = user;
       submitBtn.disabled = true;
       submitBtn.textContent = '添加中…';
       form.setAttribute('aria-busy', 'true');
@@ -201,10 +70,7 @@ function renderAddMemberBlock(dept, onDeptChanged) {
       submitBtn.textContent = '添加成员';
       if (r.ok) {
         toast(`已添加「${user_name || email}」`, 'ok');
-        emailInput.value = '';
-        nameInput.value = '';
-        uidInput.value = '';
-        searchInput.value = '';
+        select.value = '';
         onDeptChanged();
       } else if (r.status === 409 && r.data && r.data.current_department_name) {
         showError(`已在部门「${r.data.current_department_name}」,如需调整请先从原部门移除`);
@@ -215,19 +81,9 @@ function renderAddMemberBlock(dept, onDeptChanged) {
       }
     },
   }, [
-    h('label.field', { for: 'trae-search' }, [
-      h('span.field-label', {}, '搜索 Trae 成员'),
-      searchWrap,
-    ]),
-    h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' } }, [
-      h('label.field', { for: 'add-email' }, [
-        h('span.field-label', {}, '邮箱 *'),
-        emailInput,
-      ]),
-      h('label.field', { for: 'add-user-name' }, [
-        h('span.field-label', {}, '姓名'),
-        nameInput,
-      ]),
+    h('label.field', { for: 'trae-user-select' }, [
+      h('span.field-label', {}, '选择 Trae 成员'),
+      select,
     ]),
     h('div.add-member-submit-cell', {}, submitBtn),
   ]);
@@ -236,8 +92,24 @@ function renderAddMemberBlock(dept, onDeptChanged) {
     h('div.add-member-block-title', {}, '添加成员'),
     form,
     errorBox,
-    h('div.inline-hint', {}, '从 Trae 成员列表搜索后自动填充;成员同一时间仅属一个部门。'),
+    h('div.inline-hint', {}, '从 Trae 成员列表中选择;成员同一时间仅属一个部门。'),
   ]);
+}
+
+async function fetchAllTraeUsers() {
+  const pageSize = 100;
+  let page = 1;
+  let all = [];
+  while (true) {
+    const r = await api.listTraeUsers(page, pageSize);
+    if (!r.ok) throw new Error(r.error || '加载失败');
+    const items = r.data.items || [];
+    all = all.concat(items);
+    const total = r.data.pagination?.total || 0;
+    if (all.length >= total || items.length === 0) break;
+    page++;
+  }
+  return all;
 }
 
 /* ---------- 成员列表 ---------- */
@@ -265,7 +137,7 @@ async function renderMemberList(dept, onDeptChanged) {
     tableWrap.appendChild(h('div.empty-state.fade-up', {}, [
       h('div.empty-state-eyebrow', {}, 'EMPTY'),
       h('h2.empty-state-title', {}, '尚未添加成员'),
-      h('p.empty-state-hint', {}, '在上方搜索 Trae 成员并添加,即可在此查看部门成员名单。'),
+      h('p.empty-state-hint', {}, '在上方从 Trae 成员列表中选择并添加,即可在此查看部门成员名单。'),
     ]));
     return wrap;
   }

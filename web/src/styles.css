@@ -667,10 +667,10 @@ a:focus-visible {
   margin-bottom: 18px;
   font-weight: 600;
 }
-/* 网格:搜索 | 邮箱+姓名 | 提交按钮 — baseline 对齐避免 marginTop 黑魔法 */
+/* 网格:选择成员 | 提交按钮 */
 .add-member-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 24px;
   align-items: start;
 }

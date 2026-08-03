@@ -128,7 +128,7 @@ node server/index.js
 
 ## 数据与隐私
 
-- 所有业务数据(部门、成员映射)存在本地 SQLite,默认路径 `./data/cost_ctl.db`
+- 所有业务数据(部门、成员映射)存在本地 SQLite,默认路径 `./data/trae_cost.db`
 - Trae `APP_ID` / `APP_SECRET` 仅通过后端环境变量读取,前端不接触
 - `.env` 和 `data/` 已加入 `.gitignore`,不会提交
 - Trae OpenAPI 凭据仅用于调用 `users:read` 和 `statistics:read`,不存储到数据库

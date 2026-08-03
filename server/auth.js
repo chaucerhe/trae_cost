@@ -4,7 +4,7 @@ dotenv.config();
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 const JWT_SECRET =
-  process.env.JWT_SECRET || 'cost_ctl_dev_secret_change_me_in_prod';
+  process.env.JWT_SECRET || 'trae_cost_dev_secret_change_me_in_prod';
 
 const COOKIE_NAME = 'session';
 const SESSION_TTL = 60 * 60 * 12; // 12h

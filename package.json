@@ -1,5 +1,5 @@
 {
-  "name": "cost_ctl",
+  "name": "trae_cost",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,9 +7,11 @@
     "dev:server": "node --watch server/index.js",
     "dev:web": "vite",
     "dev": "concurrently \"npm:dev:server\" \"npm:dev:web\"",
-    "selfcheck": "node server/selfcheck.js"
+    "selfcheck": "node server/selfcheck.js",
+    "mcp": "node mcp/index.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
     "better-sqlite3": "^11.3.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.5",
