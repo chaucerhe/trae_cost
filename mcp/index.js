@@ -12,7 +12,7 @@ import { buildDepartmentBill, validateSpan } from '../server/bill.js';
 
 dotenv.config();
 
-const DB_PATH = process.env.DB_PATH || './data/cost_ctl.db';
+const DB_PATH = process.env.DB_PATH || './data/trae_cost.db';
 const db = openDb(DB_PATH);
 
 const server = new McpServer(
