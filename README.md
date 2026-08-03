@@ -59,7 +59,7 @@ npm run dev
 - 后端:http://localhost:8787(Express BFF)
 - 前端 `/api/*` 请求经 Vite proxy 转发到后端
 
-浏览器打开 http://localhost:5173,用 `ADMIN_PASSWORD` 登录。
+浏览器打开 http://localhost:5173, 用 `ADMIN_PASSWORD` 登录。
 
 ### 生产部署
 
