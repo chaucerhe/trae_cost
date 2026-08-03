@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Trae Cost 架构图",
+    "subtitle": "部门成本看板 — 前端 + API + SQLite + Trae OpenAPI + MCP",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/chaucerhe/trae_cost.git",
+      "revision": "439451150c51f0a434da3ad48610af82a331b679"
+    },
+    "views": [
+      {
+        "id": "request-path",
+        "label": "请求主路径",
+        "focus": ["browser", "express", "auth", "api", "dao", "sqlite"],
+        "note": "用户请求从浏览器到 SQLite 的完整链路。"
+      },
+      {
+        "id": "trae-integration",
+        "label": "Trae 集成",
+        "focus": ["api", "trae-openapi", "bill", "dao"],
+        "note": "后端调用 Trae OpenAPI 拉取用量数据并写入账单。"
+      },
+      {
+        "id": "mcp-path",
+        "label": "MCP 通道",
+        "focus": ["trae-work", "mcp", "sqlite"],
+        "note": "Trae Work 通过 stdio 直接读取数据库,绕过 HTTP。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "浏览器",
+      "sublabel": "Vanilla JS SPA",
+      "pos": [40, 300],
+      "size": [140, 64],
+      "tag": "web/src/",
+      "sources": [{ "path": "web/src/main.js", "label": "入口" }]
+    },
+    {
+      "id": "express",
+      "type": "backend",
+      "label": "Express Server",
+      "sublabel": ":8787 静态+API",
+      "pos": [280, 300],
+      "size": [140, 64],
+      "tag": "server/index.js",
+      "sources": [{ "path": "server/index.js", "label": "静态托管 + SPA fallback" }]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "JWT Auth",
+      "sublabel": "Cookie 12h",
+      "pos": [280, 140],
+      "size": [140, 60],
+      "tag": "server/auth.js",
+      "sources": [{ "path": "server/auth.js", "label": "JWT 签发/校验" }]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API Router",
+      "sublabel": "REST /api",
+      "pos": [520, 300],
+      "size": [140, 64],
+      "tag": "server/routes/api.js",
+      "sources": [{ "path": "server/routes/api.js", "label": "部门/成员/账单路由" }]
+    },
+    {
+      "id": "bill",
+      "type": "backend",
+      "label": "Bill Builder",
+      "sublabel": "用量聚合",
+      "pos": [520, 460],
+      "size": [140, 60],
+      "tag": "server/bill.js",
+      "sources": [{ "path": "server/bill.js", "label": "按成员/模型拆分账单" }]
+    },
+    {
+      "id": "dao",
+      "type": "database",
+      "label": "DAO",
+      "sublabel": "better-sqlite3",
+      "pos": [760, 300],
+      "size": [130, 60],
+      "tag": "server/dao.js",
+      "sources": [{ "path": "server/dao.js", "label": "部门/成员 CRUD" }]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "trae_cost.db",
+      "pos": [990, 300],
+      "size": [130, 60],
+      "tag": "data/trae_cost.db"
+    },
+    {
+      "id": "trae-openapi",
+      "type": "external",
+      "label": "Trae OpenAPI",
+      "sublabel": "用户列表 + 用量",
+      "pos": [760, 460],
+      "size": [140, 60],
+      "tag": "server/trae.js",
+      "sources": [{ "path": "server/trae.js", "label": "token + 分页拉取" }]
+    },
+    {
+      "id": "trae-work",
+      "type": "external",
+      "label": "Trae Work",
+      "sublabel": "AI Agent",
+      "pos": [760, 560],
+      "size": [130, 60],
+      "tag": "stdio 子进程"
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "MCP Server",
+      "sublabel": "stdio 传输",
+      "pos": [990, 560],
+      "size": [140, 60],
+      "tag": "mcp/index.js",
+      "sources": [{ "path": "mcp/index.js", "label": "3 个工具: 部门/成本/汇总" }]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Node.js 后端 (localhost)",
+      "wraps": ["express", "auth", "api", "bill", "dao", "sqlite"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Trae 企业空间",
+      "wraps": ["trae-openapi"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "browser-to-express",
+      "from": "browser",
+      "to": "express",
+      "label": "HTTP /api",
+      "variant": "emphasis"
+    },
+    {
+      "id": "express-to-auth",
+      "from": "express",
+      "to": "auth",
+      "label": "JWT 校验",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDy": -50
+    },
+    {
+      "id": "express-to-api",
+      "from": "express",
+      "to": "api"
+    },
+    {
+      "id": "api-to-dao",
+      "from": "api",
+      "to": "dao",
+      "label": "SQL"
+    },
+    {
+      "id": "dao-to-sqlite",
+      "from": "dao",
+      "to": "sqlite"
+    },
+    {
+      "id": "api-to-bill",
+      "from": "api",
+      "to": "bill",
+      "label": "构建账单",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [470, 380]
+    },
+    {
+      "id": "bill-to-trae",
+      "from": "bill",
+      "to": "trae-openapi",
+      "label": "拉取用量",
+      "variant": "dashed",
+      "labelDy": 20
+    },
+    {
+      "id": "bill-to-dao",
+      "from": "bill",
+      "to": "dao",
+      "label": "读成员",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "labelDx": 50
+    },
+    {
+      "id": "trae-work-to-mcp",
+      "from": "trae-work",
+      "to": "mcp",
+      "label": "stdio",
+      "variant": "emphasis"
+    },
+    {
+      "id": "mcp-to-sqlite",
+      "from": "mcp",
+      "to": "sqlite",
+      "label": "直接读 DB",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "前端",
+      "items": [
+        "Vanilla JS SPA,无框架",
+        "Vite 开发代理 /api → :8787",
+        "生产由 Express 直接托管静态文件"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "后端",
+      "items": [
+        "Express 单进程,端口 8787",
+        "JWT Cookie 鉴权 (12h)",
+        "SQLite 本地存储,软删除回收站"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Trae 集成",
+      "items": [
+        "OpenAPI 拉取企业成员列表与模型用量",
+        "token 自动刷新 + 429 退避重试",
+        "按成员/模型拆分账单金额"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "MCP",
+      "items": [
+        "stdio 传输,Trae Work 直接调用",
+        "复用 DAO,绕过 HTTP 层",
+        "三个工具: 部门列表/部门成本/全量汇总"
+      ]
+    }
+  ]
+}

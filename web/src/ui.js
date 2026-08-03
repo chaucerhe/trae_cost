@@ -162,6 +162,71 @@ export function staggerChildren(container, step = 50, max = 600) {
   }
 }
 
+/* ---------- modal ---------- */
+export function modal({
+  title,
+  label,
+  initialValue = '',
+  placeholder = '',
+  confirmText = '确定',
+  cancelText = '取消',
+  validate = () => null,
+} = {}) {
+  return new Promise((resolve) => {
+    const input = h('input.modal-input', {
+      type: 'text',
+      value: initialValue,
+      placeholder,
+      autocomplete: 'off',
+      spellcheck: false,
+    });
+    let closed = false;
+    const close = (val) => {
+      if (closed) return;
+      closed = true;
+      overlay.classList.add('is-closing');
+      setTimeout(() => overlay.remove(), 180);
+      document.removeEventListener('keydown', onKey, true);
+      resolve(val);
+    };
+    const errNode = h('div.modal-error', { role: 'alert' });
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(null); }
+      else if (e.key === 'Enter') { e.preventDefault(); doConfirm(); }
+    };
+    const doConfirm = () => {
+      const val = input.value.trim();
+      const err = validate(val);
+      if (err) {
+        errNode.textContent = err;
+        input.classList.add('is-invalid');
+        input.focus();
+        return;
+      }
+      close(val);
+    };
+    const cancelBtn = h('button.btn.btn--ghost', { type: 'button', onclick: () => close(null) }, cancelText);
+    const okBtn = h('button.btn.btn--accent', { type: 'button', onclick: doConfirm }, confirmText);
+    const dialog = h('div.modal-dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+      h('div.modal-eyebrow', {}, label || ''),
+      h('h2.modal-title', {}, title),
+      input,
+      errNode,
+      h('div.modal-actions', {}, [cancelBtn, okBtn]),
+    ]);
+    const overlay = h('div.modal-overlay', {
+      onclick: (e) => { if (e.target === overlay) close(null); },
+    }, dialog);
+    document.body.appendChild(overlay);
+    document.addEventListener('keydown', onKey, true);
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-open');
+      input.focus();
+      input.select();
+    });
+  });
+}
+
 /* ---------- hash 路由 ---------- */
 /** 解析当前 hash,返回 { view, deptId, tab } */
 export function parseHash() {

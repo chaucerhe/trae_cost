@@ -1,6 +1,6 @@
 // 主应用 shell:左 rail(部门列表 / 新建 / 回收站)+ 右 main(标题 + tabs)
 import { api } from '../api.js';
-import { h, clear, toast, navigate, fmtInt } from '../ui.js';
+import { h, clear, toast, navigate, fmtInt, modal } from '../ui.js';
 import { renderMembers } from './members.js';
 import { renderBill } from './bill.js';
 import { setAuthed } from '../main.js';
@@ -210,14 +210,18 @@ function renderMainContent(main, route, state) {
       h('button.btn--text', {
         type: 'button',
         'aria-label': `重命名部门 ${dept.name}`,
-        onclick: () => {
-          const name = prompt('重命名部门', dept.name);
-          if (name === null) return;
-          if (!name.trim()) { toast('名称不能为空', 'error'); return; }
-          api.updateDepartment(dept.id, name.trim()).then((r) => {
-            if (r.ok) { toast('已重命名', 'ok'); state.notifyDeptChanged(); }
-            else toast(r.error || '重命名失败', 'error');
+        onclick: async () => {
+          const name = await modal({
+            title: '重命名部门',
+            label: 'DEPARTMENT',
+            initialValue: dept.name,
+            confirmText: '保存',
+            validate: (v) => (!v ? '名称不能为空' : null),
           });
+          if (name === null) return;
+          const r = await api.updateDepartment(dept.id, name);
+          if (r.ok) { toast('已重命名', 'ok'); state.notifyDeptChanged(); }
+          else toast(r.error || '重命名失败', 'error');
         },
       }, '重命名'),
     ]),
@@ -273,12 +277,17 @@ function renderNoSelection(main, state) {
 
 /* ---------- 新建部门 ---------- */
 async function promptCreateDepartment(state) {
-  const name = prompt('请输入部门名称');
+  const name = await modal({
+    title: '新建部门',
+    label: 'DEPARTMENT',
+    placeholder: '输入部门名称',
+    confirmText: '创建',
+    validate: (v) => (!v ? '名称不能为空' : null),
+  });
   if (name === null) return;
-  if (!name.trim()) { toast('名称不能为空', 'error'); return; }
-  const r = await api.createDepartment(name.trim());
+  const r = await api.createDepartment(name);
   if (r.ok) {
-    toast(`已创建「${name.trim()}」`, 'ok');
+    toast(`已创建「${name}」`, 'ok');
     await loadDepartments(state, { deptId: r.data.id });
     navigate(`#/departments/${r.data.id}/members`);
   } else if (r.status === 409) {
